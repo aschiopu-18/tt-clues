@@ -58,6 +58,21 @@
   .rb-row button { border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font: 750 17px system-ui, sans-serif; padding: 0 18px; cursor: pointer; }
   .rb-msg { min-height: 22px; margin: 10px 0 0; font-size: 15px; color: var(--muted); }
   .rb-msg.bad { color: var(--no); }
+  .ay-field { margin: 0 0 16px; }
+  .ay-field label { display: block; font-weight: 650; font-size: 16px; margin: 0 0 6px; }
+  .ay-field input {
+    width: 100%; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.08);
+    color: var(--ink); font: 600 18px/1.2 system-ui, sans-serif; padding: 13px 14px;
+  }
+  .ay-field input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ay-field input:disabled { opacity: .4; }
+  .ay-skip { display: inline-block; margin-top: 6px; color: var(--muted); font-size: 14px; }
+  .ay-skip input { width: auto; margin-right: 6px; vertical-align: middle; }
+  .ay-send { width: 100%; border: 0; border-radius: 14px; padding: 18px; background: var(--accent); color: var(--accent-ink); font: 750 19px system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 0 #b4851f; }
+  .ay-send:disabled { opacity: .6; }
+  .ay-msg { min-height: 22px; margin: 10px 0 0; font-size: 15px; color: var(--muted); }
+  .ay-msg.bad { color: var(--no); }
+  .ay-done { font-size: 20px; font-weight: 700; color: var(--yes); margin: 0 0 6px; }
   .rb-give { background: none; border: 0; color: var(--muted); text-decoration: underline; font: inherit; font-size: 14px; padding: 6px 0 0; cursor: pointer; }
   .shake { animation: shake .4s; }
   @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
@@ -128,7 +143,6 @@
     { e: "☕ + 🎂", a: ["cupcake"] },
     { e: "🌊 + 🐎", a: ["seahorse"] },
     { e: "❄️ + 👨", a: ["snowman"] },
-    { e: "🏠 + 🪰", a: ["housefly"] },
     { e: "🐶 + 🏠", a: ["doghouse", "kennel"] },
     { e: "📖 + 🐛", a: ["bookworm"] },
     { e: "✋ + 👜", a: ["handbag"] },
@@ -328,7 +342,95 @@
     paint();
   }
 
-  function go() { var d = parse(); if (d) render(d); else renderError(); }
+  // ---------------- "About you" (People memory) ----------------
+  // Link: #p1|team|player|players|seed|<database host>|<event code>|<team id>
+  // Each player answers two light questions; the answers go to the event's database and come
+  // back later as cards in the team's memory game (teammate's name <-> their answer). Only
+  // this team's phone reads them, and they are deleted after the event.
+  // Keep `l` (the short label) short: it is printed small above the answer on the card.
+  var PEOPLE_Q = [
+    { q: "A snack you'd bring to a desert island", l: "Desert island snack" },
+    { q: "The app you open first in the morning", l: "First app of the day" },
+    { q: "Your go-to karaoke song", l: "Karaoke song" },
+    { q: "A weird talent you have", l: "Weird talent" },
+    { q: "The best food from your home town", l: "Home town food" },
+    { q: "A place you'd love to see one day", l: "Dream place" },
+    { q: "What you'd buy with €1000", l: "€1000 buy" },
+    { q: "Cats or dogs - in two words", l: "Cats or dogs" }
+  ];
+
+  function parsePeople() {
+    var raw = location.hash.replace(/^#/, "");
+    try { raw = decodeURIComponent(raw); } catch (e) { return null; }
+    var p = raw.split("|");
+    if (p.length !== 8 || p[0] !== "p1") return null;
+    var player = parseInt(p[2], 10), players = parseInt(p[3], 10), seed = parseInt(p[4], 10);
+    if (!(player >= 1 && players >= 2 && players <= 5 && player <= players && seed >= 0)) return null;
+    if (!/^[A-Z0-9]{1,16}$/.test(p[6]) || !/^[A-Za-z0-9]{1,16}$/.test(p[7])) return null;
+    // Only a Firebase Realtime Database host is accepted, so a link can't send answers elsewhere.
+    if (!/^[A-Za-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(p[5])) return null;
+    var db = "https://" + p[5];
+    var q1 = (seed + player * 3) % PEOPLE_Q.length;
+    var q2 = (q1 + 1 + seed % (PEOPLE_Q.length - 1)) % PEOPLE_Q.length;
+    if (q2 === q1) q2 = (q1 + 1) % PEOPLE_Q.length;
+    return { key: raw, team: p[1] || "Your team", player: player, players: players, db: db, code: p[6], teamId: p[7], qs: [PEOPLE_Q[q1], PEOPLE_Q[q2]] };
+  }
+
+  function renderPeople(d) {
+    app.className = "";
+    var seats = "";
+    for (var s = 1; s <= d.players; s++) seats += '<div class="seat' + (s === d.player ? " me" : "") + '"></div>';
+    var sent = false;
+    try { sent = sessionStorage.getItem("sent:" + d.key) === "1"; } catch (e) {}
+    var fields = d.qs.map(function (q, i) {
+      return '<div class="ay-field"><label for="a' + i + '">' + esc(q.q) + '</label>' +
+        '<input id="a' + i + '" maxlength="40" autocomplete="off">' +
+        '<label class="ay-skip"><input type="checkbox" id="s' + i + '">Skip this one</label></div>';
+    }).join("");
+    app.innerHTML =
+      '<div class="top"><div class="badge">' + LOCK + '</div><div><div class="brand">Tilburg Treasures · About you</div><h1>' + esc(d.team) + '</h1></div></div>' +
+      '<div class="who">' + seats + '</div>' +
+      '<p class="who-label">You are player ' + d.player + ' of ' + d.players + (d.player === 1 ? " (the team phone)" : "") + '</p>' +
+      '<div class="card" id="ayCard">' +
+        (sent ? '<p class="ay-done">✓ Sent!</p><p class="rb-sub">Your answers are hidden until a later stop, where they come back in a memory game. Go back to your team.</p><button class="hide" id="ayAgain">Change my answers</button>' :
+        '<p class="rb-title">A little about you</p><p class="rb-sub">Your team will see these later, in a memory game. Keep it light - any answer is fine, and you can skip.</p>' +
+        '<div class="ay-field"><label for="nm">Your first name or nickname</label><input id="nm" maxlength="20" autocomplete="off"></div>' +
+        fields + '<button class="ay-send" id="aySend">Send</button><p class="ay-msg" id="ayMsg"></p>') +
+      '</div>' +
+      '<p class="foot">Only your team sees these. They are deleted after the event.</p>';
+
+    var again = document.getElementById("ayAgain");
+    if (again) { again.onclick = function () { try { sessionStorage.removeItem("sent:" + d.key); } catch (e) {} renderPeople(d); }; return; }
+    [0, 1].forEach(function (i) {
+      document.getElementById("s" + i).onchange = function () { document.getElementById("a" + i).disabled = this.checked; };
+    });
+    var btn = document.getElementById("aySend"), msg = document.getElementById("ayMsg");
+    btn.onclick = function () {
+      var name = document.getElementById("nm").value.trim().replace(/\s+/g, " ");
+      if (!name) { msg.textContent = "Please type your name or a nickname."; msg.className = "ay-msg bad"; return; }
+      var answers = [];
+      d.qs.forEach(function (q, i) {
+        var a = document.getElementById("a" + i).value.trim().replace(/\s+/g, " ");
+        if (!document.getElementById("s" + i).checked && a) answers.push({ q: q.l, a: a.slice(0, 40) });
+      });
+      btn.disabled = true; msg.textContent = "Sending..."; msg.className = "ay-msg";
+      var url = d.db + "/games/" + d.code + "/people/" + d.teamId + "/" + d.player + ".json";
+      fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" },
+                   body: JSON.stringify({ name: name.slice(0, 20), answers: answers, at: Date.now() }) })
+        .then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          try { sessionStorage.setItem("sent:" + d.key, "1"); } catch (e) {}
+          renderPeople(d);
+        })
+        .catch(function () { btn.disabled = false; msg.textContent = "Couldn't send - check your internet and try again."; msg.className = "ay-msg bad"; });
+    };
+  }
+
+  function go() {
+    var p = parsePeople();
+    if (p) { renderPeople(p); return; }
+    var d = parse(); if (d) render(d); else renderError();
+  }
   go();
   window.addEventListener("hashchange", go);
 })();
