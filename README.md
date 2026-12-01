@@ -29,7 +29,7 @@ this page with that player's share of the puzzle. No app, no account, no downloa
 1. **Scan.** Each teammate scans their own QR code from the team phone.
 2. **Solve your rebus.** Every player first cracks an emoji rebus to unlock their clue:
 
-   > 🐝 + 🍃 = ?  &nbsp;→&nbsp; **BELIEF**
+   > ☀️ + 🌸 = ?  &nbsp;→&nbsp; **SUNFLOWER**
 
    Teammates never get the same one. Stuck? After two misses the page gives the first letter,
    and after four it offers the answer.
