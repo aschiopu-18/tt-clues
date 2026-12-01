@@ -129,8 +129,10 @@
   // Emoji rebuses: each player solves one to unlock their clue. The app sends a random seed in
   // the link; player p gets REBUS[(seed + p - 1) % REBUS.length], so teammates never share one.
   // a = accepted answers (compared without spaces, hyphens or case).
+  // Every entry is a real compound word that is exactly picture + picture (no sound puns, no
+  // dropped letters), in words an international first-year knows (no US-only words).
   var REBUS = [
-    { e: "🐝 + 🍃", a: ["belief"] },
+    { e: "☀️ + 🌸", a: ["sunflower"] },
     { e: "☀️ + 👓", a: ["sunglasses"] },
     { e: "🌧️ + 🏹", a: ["rainbow"] },
     { e: "⭐ + 🐟", a: ["starfish"] },
@@ -140,20 +142,20 @@
     { e: "🌙 + 💡", a: ["moonlight"] },
     { e: "🔑 + 🕳️", a: ["keyhole"] },
     { e: "🌲 + 🍎", a: ["pineapple"] },
-    { e: "☕ + 🎂", a: ["cupcake"] },
+    { e: "🥤 + 🎂", a: ["cupcake"] },
     { e: "🌊 + 🐎", a: ["seahorse"] },
     { e: "❄️ + 👨", a: ["snowman"] },
     { e: "🐶 + 🏠", a: ["doghouse", "kennel"] },
     { e: "📖 + 🐛", a: ["bookworm"] },
-    { e: "✋ + 👜", a: ["handbag"] },
-    { e: "🥚 + 🌱", a: ["eggplant"] },
+    { e: "🔥 + 🐶", a: ["hotdog"] },
+    { e: "✉️ + 📦", a: ["mailbox", "postbox", "letterbox"] },
     { e: "🐉 + 🪰", a: ["dragonfly"] },
     { e: "🔥 + 👨", a: ["fireman", "firefighter"] },
     { e: "🦷 + 🖌️", a: ["toothbrush"] },
     { e: "💧 + 🍈", a: ["watermelon"] },
     { e: "🐱 + 🐟", a: ["catfish"] },
     { e: "🥚 + 🐚", a: ["eggshell"] },
-    { e: "🦶 + 🖨️", a: ["footprint"] },
+    { e: "👂 + 💍", a: ["earring"] },
     { e: "🚪 + 🔔", a: ["doorbell"] },
     { e: "🌧️ + 🧥", a: ["raincoat"] },
     { e: "⭐ + 💡", a: ["starlight"] },
